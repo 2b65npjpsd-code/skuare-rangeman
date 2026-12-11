@@ -1,0 +1,99 @@
+name: "Release"
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-rc[0-9]+'
+
+permissions:
+  contents: write
+  pull-requests: read
+
+env:
+  # Play track for -rc tags: alpha = closed testing, beta = open testing
+  PLAY_TESTING_TRACK: beta
+  # Must match the default language of the Play listing
+  PLAY_LOCALE: en-AU
+
+jobs:
+  unit-test:
+    uses: ./.github/workflows/unit-test.yml
+  release:
+    needs: unit-test
+    runs-on: ubuntu-latest
+    environment: playstore
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+        with:
+          # Full history and tags for scripts/github-release-notes.sh
+          fetch-depth: 0
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Verify tag matches versionName
+        run: |
+          v=$(grep -oP 'versionName = "\K[^"]+' composeApp/build.gradle.kts)
+          [ "$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match versionName $v"; exit 1; }
+      - name: Pick release channel
+        id: channel
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-rc* ]]; then
+            echo "track=$PLAY_TESTING_TRACK" >> "$GITHUB_OUTPUT"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "track=production" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Copy Play release notes
+        run: |
+          # Committed by scripts/store-changelog.sh so F-Droid reads the same notes from the tag
+          code=$(grep -oP 'versionCode = \K[0-9]+' composeApp/build.gradle.kts)
+          notes=fastlane/metadata/android/en-US/changelogs/$code.txt
+          [ -f "$notes" ] || { echo "Missing $notes, run scripts/store-changelog.sh before tagging"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          cp "$notes" "$RUNNER_TEMP/whatsnew/whatsnew-$PLAY_LOCALE"
+          cat "$RUNNER_TEMP/whatsnew/whatsnew-$PLAY_LOCALE"
+      - name: Decode upload keystore
+        run: echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+      - name: Build release bundle and APK
+        run: ./gradlew :composeApp:bundleRelease :composeApp:assembleRelease
+        env:
+          UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+      # GitHub first: Play can reject a release (e.g. a missing permission declaration), and the
+      # APK should still be published then. A rerun updates the same GitHub release.
+      - name: Write GitHub release notes
+        run: scripts/github-release-notes.sh | tee "$RUNNER_TEMP/release-notes.md"
+        env:
+          # Looks up the pull request behind each commit to credit other contributors
+          GH_TOKEN: ${{ github.token }}
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: ${{ runner.temp }}/release-notes.md
+          prerelease: ${{ steps.channel.outputs.prerelease }}
+          files: |
+            composeApp/build/outputs/apk/release/composeApp-release.apk
+            composeApp/build/outputs/mapping/release/mapping.txt
+          # a rerun after a failed Play upload replaces the assets of the first run
+          overwrite_files: true
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: xyz.d1n0
+          releaseFiles: composeApp/build/outputs/bundle/release/composeApp-release.aab
+          mappingFile: composeApp/build/outputs/mapping/release/mapping.txt
+          tracks: ${{ steps.channel.outputs.track }}
+          status: completed
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
