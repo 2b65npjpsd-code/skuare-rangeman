@@ -4,6 +4,8 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import xyz.d1n0.data.database.databaseBuilder
+import xyz.d1n0.health.HealthConnectStore
+import xyz.d1n0.health.HealthStore
 import xyz.d1n0.phone.AndroidCustomSoundStore
 import xyz.d1n0.phone.AndroidLocationProvider
 import xyz.d1n0.phone.AndroidPhoneRinger
@@ -32,4 +34,5 @@ actual val platformModule: Module = module {
 	single<PhoneRinger> { AndroidPhoneRinger(androidContext()) }
 	single<CustomSoundStore> { AndroidCustomSoundStore(androidContext()) }
 	single<MapLinkBuilder> { GeoUriMapLinks }
+	single<HealthStore> { HealthConnectStore(androidContext()) }
 }

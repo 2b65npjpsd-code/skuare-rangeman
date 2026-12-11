@@ -82,4 +82,14 @@ class WatchModelTest {
 		// the address is stored as the name when the watch didn't advertise one
 		assertNull(WatchModel.fromAdvertisedName("ED:A1:AF:D5:A2:40"))
 	}
+
+	@Test
+	fun matchesRangemanGprH1000() {
+		assertEquals(WatchModel.RANGEMAN_H1000, WatchModel.fromAdvertisedName("CASIO GPR-H1000"))
+		assertEquals(WatchModel.RANGEMAN_H1000, WatchModel.fromAdvertisedName("CASIO GPR-H1000#"))
+		assertEquals(4, WatchModel.RANGEMAN_H1000.alarmCount)
+		assertTrue(WatchModel.RANGEMAN_H1000.hasLifeLog)
+		assertFalse(WatchModel.CLASSIC_SQUARE.hasLifeLog)
+		assertEquals(5, WatchModel.CLASSIC_SQUARE.alarmCount)
+	}
 }

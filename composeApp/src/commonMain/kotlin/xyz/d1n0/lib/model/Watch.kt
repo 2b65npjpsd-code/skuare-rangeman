@@ -97,6 +97,9 @@ class Watch private constructor(
 			demo = demo,
 		)
 
+		private const val KEEP_ALIVE_CHECK = 0x49
+		private const val KEEP_ALIVE_SETUP = 0x47
+
 		/** [id] of the demo watch, never a real peripheral's identifier. */
 		const val DEMO_ID = "demo"
 
@@ -267,6 +270,15 @@ class Watch private constructor(
 	 */
 	val state: StateFlow<State> get() = demo?.state ?: peripheral.state
 
+	private val _watchSetupDone = MutableStateFlow(false)
+
+	/**
+	 * Whether the watch sent `47 01` on this connection, its own setup is done. Only the DW-H5600
+	 * family sends it, assumed for the GPR-H1000 too. A LifeLog read waits for it, see
+	 * [xyz.d1n0.lib.health.readLifeLog]. From GShockAPI's ConnectionKeepAlive (MIT).
+	 */
+	val watchSetupDone: StateFlow<Boolean> = _watchSetupDone.asStateFlow()
+
 	private val _packets = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
 
 	/**
@@ -292,8 +304,28 @@ class Watch private constructor(
 	 */
 	val ioDataObserverJob: Job? = blePeripheral?.scope?.launch {
 		peripheral.observe(ioCharacteristic).collect {
+			handleKeepAlive(it)
 			handlePacket(it)
 			_packets.emit(it)
+		}
+	}
+
+
+	/**
+	 * Connection upkeep of the DW-H5600 family (GShockAPI ConnectionKeepAlive, MIT): the watch
+	 * notifies `49 00` and wants `49 01` back at once, `47 01` when its setup is done, `47 02` to
+	 * ask for Link Loss alert level 1, written as `00 01`. Only handled on watches with
+	 * [WatchFeatures.hasLifeLog].
+	 */
+	private fun handleKeepAlive(packet: ByteArray) {
+		// only the LifeLog watches, so a reply no other watch expects is never written
+		if (!model.hasLifeLog || packet.size < 2) return
+		val code = packet[0].toInt() and 0xFF
+		val value = packet[1].toInt() and 0xFF
+		when {
+			code == KEEP_ALIVE_CHECK && value == 0 -> scope.launch { write(byteArrayOf(0x49, 0x01)) }
+			code == KEEP_ALIVE_SETUP && value == 1 -> _watchSetupDone.value = true
+			code == KEEP_ALIVE_SETUP && value == 2 -> scope.launch { write(byteArrayOf(0x00, 0x01)) }
 		}
 	}
 
@@ -306,9 +338,49 @@ class Watch private constructor(
 	}
 
 	/**
+	 * Notifications on the data request characteristic (DRSP in GShockAPI), e.g. the LifeLog index
+	 * announcements. Enables them while collected, [onSubscription] runs once they are enabled.
+	 * Fails on the demo watch.
+	 */
+	fun dataResponses(onSubscription: suspend () -> Unit = {}): Flow<ByteArray> {
+		check(!isDemo) { "The demo watch has no data request characteristic" }
+		return peripheral.observe(dataRequestCharacteristic, onSubscription)
+	}
+
+	/**
+	 * Notifications on the data transfer characteristic (CONVOY in GShockAPI), e.g. the LifeLog bulk
+	 * data. Enables them while collected, [onSubscription] runs once they are enabled. Fails on
+	 * the demo watch.
+	 */
+	fun convoyData(onSubscription: suspend () -> Unit = {}): Flow<ByteArray> {
+		check(!isDemo) { "The demo watch has no data transfer characteristic" }
+		return peripheral.observe(dataTransferCharacteristic, onSubscription)
+	}
+
+	/** Writes [data] to the data request characteristic, with response. */
+	@Throws(CancellationException::class, IOException::class, NotConnectedException::class)
+	suspend fun writeDataRequest(data: ByteArray) {
+		check(!isDemo) { "The demo watch has no data request characteristic" }
+		log.d { "DRSP -> ${data.toHexString(HexFormat.UpperCase)}" }
+		peripheral.write(dataRequestCharacteristic, data, WriteType.WithResponse)
+	}
+
+	/**
+	 * Writes [data] to the data transfer characteristic. GShockAPI's characteristic dump lists it as
+	 * write without response.
+	 */
+	@Throws(CancellationException::class, IOException::class, NotConnectedException::class)
+	suspend fun writeConvoy(data: ByteArray) {
+		check(!isDemo) { "The demo watch has no data transfer characteristic" }
+		log.d { "CONVOY -> ${data.toHexString(HexFormat.UpperCase)}" }
+		peripheral.write(dataTransferCharacteristic, data, WriteType.WithoutResponse)
+	}
+
+	/**
 	 * Connects to the watch.
 	 */
 	suspend fun connect() {
+		_watchSetupDone.value = false
 		demo?.let { return it.connect() }
 		peripheral.connect()
 	}

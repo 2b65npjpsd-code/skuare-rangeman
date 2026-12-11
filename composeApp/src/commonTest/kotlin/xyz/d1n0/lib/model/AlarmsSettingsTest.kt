@@ -121,4 +121,26 @@ class AlarmsSettingsTest {
 
 		assertEquals(Alarm(enable = true, time = LocalTime(23, 59)), settings.snoozeAlarm)
 	}
+
+	@Test
+	fun fourAlarmWatchHasNoFifthSlot() {
+		// alarm B without the snooze alarm, as GShockAPI writes it for its 4-alarm models
+		val packet = "160000011E40000E0F00000F2D".hexToByteArray()
+		val settings = AlarmsSettings()
+			.parseAlarmAPacket(alarmAPacket)
+			.parseAlarmBPacket(packet)
+
+		assertFalse(settings.hasFifthSlot)
+		assertTrue(settings.isInitialized)
+		assertEquals(null, settings.snoozeAlarm)
+		assertEquals(Alarm(enable = false, time = LocalTime(15, 45)), settings.alarms[3])
+		assertContentEquals(packet, settings.alarmBPacket)
+	}
+
+	@Test
+	fun fiveAlarmPacketKeepsTheFifthSlot() {
+		val settings = AlarmsSettings().parseAlarmBPacket(alarmBPacket)
+		assertTrue(settings.hasFifthSlot)
+		assertContentEquals(alarmBPacket, settings.alarmBPacket)
+	}
 }

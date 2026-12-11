@@ -70,13 +70,13 @@ private fun AlarmsScreenContent(
 						)
 					}
 					// without a snooze alarm, the fifth slot is a normal alarm
-					if (state.hasSnoozeAlarm == false) {
+					if (state.hasSnoozeAlarm == false && state.hasFifthSlot) {
 						FifthAlarmField(state = state, onEvent = onEvent)
 					}
 				}
 			}
 		}
-		if (state.hasSnoozeAlarm) {
+		if (state.hasSnoozeAlarm && state.hasFifthSlot) {
 			item {
 				CardView(
 					modifier = Modifier.fillMaxWidth(),

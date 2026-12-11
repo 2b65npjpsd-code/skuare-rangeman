@@ -16,6 +16,8 @@ enum class WatchModel(
 	override val hasSnoozeAlarm: Boolean,
 	override val hasTimeZoneLocation: Boolean,
 	override val canAdjustHands: Boolean,
+	override val alarmCount: Int = 5,
+	override val hasLifeLog: Boolean = false,
 ) : WatchFeatures {
 	CLASSIC_SQUARE( // MRG-5000, GMW-B5000, GW-B5600
 		clockCount = 6,
@@ -56,6 +58,26 @@ enum class WatchModel(
 		hasSnoozeAlarm = false,
 		hasTimeZoneLocation = false,
 		canAdjustHands = true,
+	),
+
+	/**
+	 * GPR-H1000 Rangeman (module 3554), digital, GPS and heart rate. UNTESTED on a real watch.
+	 * Sources, see research/rangeman-gpr-h1000.md: the module 3554 manual (home time and one world
+	 * time city, four alarms, no reminders, no radio receiver) and GShockAPI, which maps it to its
+	 * GPR family (no reminders, no weekday language). The LifeLog is the DW-H5600 family's, which
+	 * GShockAPI also uses for the GBD-H2000, the GPR-H1000's platform sibling.
+	 */
+	RANGEMAN_H1000(
+		clockCount = 2,
+		reminderCount = 0,
+		hasFontStyle = false,
+		hasShortCityNames = false,
+		hasWeekdayLanguage = false,
+		hasSnoozeAlarm = false,
+		hasTimeZoneLocation = false,
+		canAdjustHands = false,
+		alarmCount = 4,
+		hasLifeLog = true,
 	);
 
 	companion object {
@@ -70,6 +92,7 @@ enum class WatchModel(
 			"GA-B2100" to CASIOAK,          // module 5689
 			"GBM-2100" to CASIOAK,          // module 5729, untested, assumed to match the GA-B2100
 			"GM-B2100" to CASIOAK,          // module 5691, community tested
+			"GPR-H1000" to RANGEMAN_H1000,  // module 3554, untested
 		)
 
 		/**

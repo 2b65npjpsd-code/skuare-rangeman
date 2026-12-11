@@ -88,6 +88,7 @@ kotlin {
 		androidMain.dependencies {
 			implementation(libs.androidx.activity.compose)
 			implementation(libs.koin.android)
+			implementation(libs.androidx.health.connect)
 		}
 
 		iosMain.dependencies {}
@@ -104,6 +105,7 @@ extensions.configure<ApplicationExtension> {
 		targetSdk = libs.versions.android.targetSdk.get().toInt()
 		versionCode = 18
 		versionName = "0.2.1-rc1"
+		manifestPlaceholders["appLabel"] = "@string/app_name"
 	}
 	packaging {
 		resources {
@@ -127,6 +129,12 @@ extensions.configure<ApplicationExtension> {
 		}
 	}
 	buildTypes {
+		// Rangeman fork: the debug build installs beside the Skuare alpha instead of replacing it
+		getByName("debug") {
+			applicationIdSuffix = ".rangeman"
+			versionNameSuffix = "-rangeman"
+			manifestPlaceholders["appLabel"] = "Skuare Rangeman"
+		}
 		getByName("release") {
 			signingConfig = signingConfigs.findByName("release")
 			isMinifyEnabled = true

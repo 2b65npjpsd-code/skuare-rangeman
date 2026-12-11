@@ -7,6 +7,8 @@ enum class OpCode(val byte: Byte) {
 	WATCH_NAME(0x23), // user-set name, not the advertised name, see WatchModel
 	APP_INFO(0x22),
 	WATCH_CONDITION(0x28),
+	// Daily step goal, u16 LE at bytes 1-2, DW-H5600 family (GShockAPI H5600HealthIO)
+	STEP_GOAL(0x43),
 //	CLASS_WATCH_FEATURE_SERVICE_MODULE_ID(0x26),
 //	CLASS_WATCH_FEATURE_SERVICE_VERSION_INFORMATION(0x20),
 

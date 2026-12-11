@@ -4,6 +4,8 @@ android-compileSdk = "37"
 android-minSdk = "33"
 android-targetSdk = "37"
 androidx-activityCompose = "1.13.0"
+# Rangeman fork: Health Connect, for the LifeLog import
+healthConnect = "1.1.0"
 androidx-lifecycle = "2.11.0"
 androidx-navigation = "2.10.0"
 compose-multiplatform = "1.12.2"
@@ -23,6 +25,7 @@ ksp = "2.3.14"
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
+androidx-health-connect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
 
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }

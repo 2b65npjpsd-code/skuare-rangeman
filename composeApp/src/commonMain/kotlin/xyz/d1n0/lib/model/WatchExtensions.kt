@@ -524,6 +524,11 @@ suspend fun Watch.handlePacket(packet: ByteArray) = when (OpCode.fromByte(packet
 		}.onFailure { log.e { "Failed to parse app info packet: ${it.message}" } }
 	}
 
+	OpCode.STEP_GOAL -> {
+		// read by the LifeLog import, see xyz.d1n0.lib.health.readLifeLog
+		log.d { "Step goal: ${packet.toHexString(HexFormat.UpperCase)}" }
+	}
+
 	OpCode.WATCH_CONDITION -> {
 		// 28 13 1A 01 (4/5 battery in official app)
 		// 28 0F 1D 00 (2/5 battery in official app)

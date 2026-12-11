@@ -3,6 +3,8 @@ package xyz.d1n0
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import xyz.d1n0.data.database.databaseBuilder
+import xyz.d1n0.health.HealthStore
+import xyz.d1n0.health.NoHealthStore
 import xyz.d1n0.phone.IosLocationProvider
 import xyz.d1n0.phone.AppleMapsLinks
 import xyz.d1n0.phone.CustomSoundStore
@@ -19,6 +21,7 @@ import xyz.d1n0.ui.text.LocaleFormatter
 
 actual val platformModule: Module = module {
 	single { databaseBuilder() }
+	single<HealthStore> { NoHealthStore }
 	single<WatchPresenceMonitor> { UnsupportedWatchPresenceMonitor() }
 	single<WatchConnectionNotifier> { WatchConnectionNotifier.None }
 	single<LocaleFormatter> { IosLocaleFormatter() }

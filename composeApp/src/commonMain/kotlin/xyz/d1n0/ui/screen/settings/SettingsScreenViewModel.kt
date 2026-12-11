@@ -60,6 +60,8 @@ data class SettingsUiState(
 	val hasWeekdayLanguage: Boolean = true,
 	// Only analog watches, see [xyz.d1n0.lib.model.WatchFeatures.canAdjustHands]
 	val canAdjustHands: Boolean = false,
+	// Rangeman fork: the health data import, see [xyz.d1n0.lib.model.WatchFeatures.hasLifeLog]
+	val hasLifeLog: Boolean = false,
 	// The hand adjust session, null when none is running
 	val handAdjust: HandAdjustUiState? = null,
 
@@ -129,6 +131,7 @@ class SettingsScreenViewModel : ViewModel(), KoinComponent, SaveableScreen {
 			hasFontStyle = watch.model.hasFontStyle,
 			hasWeekdayLanguage = watch.model.hasWeekdayLanguage,
 			canAdjustHands = watch.model.canAdjustHands,
+			hasLifeLog = watch.model.hasLifeLog,
 		)
 	)
 	val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()

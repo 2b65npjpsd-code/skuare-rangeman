@@ -32,6 +32,7 @@ import xyz.d1n0.ui.screen.timezones.TimezonesScreenViewModel
 import xyz.d1n0.ui.screen.pairing.PairingScreenViewModel
 import xyz.d1n0.ui.screen.reminders.RemindersScreenViewModel
 import xyz.d1n0.ui.screen.settings.SettingsScreenViewModel
+import xyz.d1n0.ui.screen.settings.HealthViewModel
 import xyz.d1n0.ui.screen.timer.TimerScreenViewModel
 
 /**
@@ -90,6 +91,7 @@ val uiModule = module {
 	viewModelOf(::TimerScreenViewModel)
 	viewModelOf(::RemindersScreenViewModel)
 	viewModelOf(::SettingsScreenViewModel)
+	viewModelOf(::HealthViewModel)
 }
 
 /**

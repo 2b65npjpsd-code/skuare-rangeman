@@ -12,6 +12,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
 import xyz.d1n0.lib.constant.BacklightDuration
 import xyz.d1n0.lib.constant.ConnectionTimeout
 import xyz.d1n0.lib.constant.DateFormat
@@ -34,9 +35,15 @@ fun SettingsScreen(viewModel: SettingsScreenViewModel) {
 		if (state.isConnectionSettingsInitialized == false) viewModel.onEvent(SettingsUiEvent.RequestConnectionSettings)
 	}
 
+	// Rangeman fork: only watches with a LifeLog get the health data import
+	val healthViewModel: HealthViewModel? = if (state.hasLifeLog) koinViewModel() else null
+
 	SettingsScreenContent(
 		state = state,
 		onEvent = { viewModel.onEvent(it) },
+		healthCard = healthViewModel?.let { health ->
+			{ HealthCard(viewModel = health, enabled = state.isSaving == false) }
+		},
 	)
 }
 
@@ -44,6 +51,7 @@ fun SettingsScreen(viewModel: SettingsScreenViewModel) {
 private fun SettingsScreenContent(
 	state: SettingsUiState,
 	onEvent: (SettingsUiEvent) -> Unit,
+	healthCard: (@Composable () -> Unit)? = null,
 ) {
 	// Seed from pendingName so unsaved edits survive switching tabs
 	var nameFieldValue by remember { mutableStateOf(TextFieldValue(text = state.pendingName.value)) }
@@ -203,6 +211,8 @@ private fun SettingsScreenContent(
 				}
 			}
 		}
+
+		healthCard?.let { card -> item { card() } }
 
 		item {
 			CardView(

@@ -29,6 +29,8 @@ import xyz.d1n0.ui.navigation.SaveableScreen
 data class AlarmsUiState(
 	// Without it the fifth alarm is shown with the others, see [xyz.d1n0.lib.model.WatchFeatures.hasSnoozeAlarm]
 	val hasSnoozeAlarm: Boolean = true,
+	// 4-alarm watches, e.g. the GPR-H1000, have no fifth slot, see [xyz.d1n0.lib.model.WatchFeatures.alarmCount]
+	val hasFifthSlot: Boolean = true,
 
 	val isHourlySignalInitialized: Boolean = false,
 	val isHourlySignalLoading: Boolean = false,
@@ -89,7 +91,10 @@ class AlarmsScreenViewModel : ViewModel(), KoinComponent, SaveableScreen {
 	private val watch: Watch by inject()
 	private val alarmsSettings: StateFlow<AlarmsSettings> = watch.alarms
 
-	private val _uiState = MutableStateFlow(AlarmsUiState(hasSnoozeAlarm = watch.model.hasSnoozeAlarm))
+	private val _uiState = MutableStateFlow(AlarmsUiState(
+		hasSnoozeAlarm = watch.model.hasSnoozeAlarm,
+		hasFifthSlot = watch.model.alarmCount >= 5,
+	))
 	val uiState: StateFlow<AlarmsUiState> = _uiState.asStateFlow()
 
 	override val saveState: StateFlow<SaveState> = _uiState
@@ -142,7 +147,8 @@ class AlarmsScreenViewModel : ViewModel(), KoinComponent, SaveableScreen {
 						it.copy(
 							isHourlySignalInitialized = settings.hourlySignal != null,
 							isAlarmsInitialized = settings.alarms.all { it != null },
-							isSnoozeAlarmInitialized = settings.snoozeAlarm != null,
+							isSnoozeAlarmInitialized = settings.snoozeAlarm != null ||
+								(it.hasFifthSlot == false && settings.hourlySignal != null),
 							isHourlySignalLoading = it.isHourlySignalLoading && settings.hourlySignal != it.pendingHourlySignal,
 							isAlarmsLoading = it.isAlarmsLoading && settings.alarms != it.pendingAlarms,
 							isSnoozeAlarmLoading = it.isSnoozeAlarmLoading && settings.snoozeAlarm != it.pendingSnoozeAlarm,
@@ -188,10 +194,13 @@ class AlarmsScreenViewModel : ViewModel(), KoinComponent, SaveableScreen {
 				isSnoozeAlarmLoading = state.isSnoozeAlarmUpdated,
 			)
 		}
+		// the watch's own reply decides the alarm B layout, the model only when nothing was read
+		val hasFifthSlot = alarmsSettings.value.let { if (it.hourlySignal != null) it.hasFifthSlot else state.hasFifthSlot }
 		val settings = AlarmsSettings(
 			hourlySignal = state.pendingHourlySignal,
 			alarms = state.pendingAlarms,
-			snoozeAlarm = state.pendingSnoozeAlarm,
+			snoozeAlarm = if (hasFifthSlot) state.pendingSnoozeAlarm else null,
+			hasFifthSlot = hasFifthSlot,
 		)
 		_uiState.writeAndReadBack(write = { watch.writeAlarms(settings) }) { reported ->
 			copy(

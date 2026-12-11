@@ -18,6 +18,12 @@ package xyz.d1n0.lib.model
  *           sends them to watches without it. Not the same as having a radio receiver, the
  *           DW-B5600 has none but takes them.
  * @property canAdjustHands Whether the watch has hands to adjust (home position correction).
+ * @property alarmCount Alarms on the watch, 5 on most (the fifth may be a snooze alarm, see
+ *           [hasSnoozeAlarm]), 4 on the GPR-H1000 (module 3554 manual: "up to four different
+ *           alarms", each with its own snooze).
+ * @property hasLifeLog Whether the watch keeps a LifeLog (steps, heart rate, sleep, blood oxygen)
+ *           that can be read with [xyz.d1n0.lib.health.readLifeLog]. The DW-H5600 family protocol,
+ *           assumed to be shared by the GPR-H1000, see research/rangeman-gpr-h1000.md.
  */
 interface WatchFeatures {
 	val clockCount: Int
@@ -28,4 +34,6 @@ interface WatchFeatures {
 	val hasSnoozeAlarm: Boolean
 	val hasTimeZoneLocation: Boolean
 	val canAdjustHands: Boolean
+	val alarmCount: Int get() = 5
+	val hasLifeLog: Boolean get() = false
 }

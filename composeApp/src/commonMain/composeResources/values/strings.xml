@@ -327,4 +327,21 @@
 		<item quantity="one">%1$d minute</item>
 		<item quantity="other">%1$d minutes</item>
 	</plurals>
+
+	<!-- Rangeman fork: health data import, English only for now -->
+	<string name="health_title">Health data</string>
+	<string name="health_description">Reads steps, heart rate, sleep and blood oxygen from the watch and copies them into Health Connect. Untested on the GPR-H1000: a raw log of each read is saved in Downloads/Skuare-Rangeman.</string>
+	<string name="health_import">Import from watch</string>
+	<string name="health_grant_and_import">Allow Health Connect and import</string>
+	<string name="health_unavailable">Health Connect isn't available on this phone.</string>
+	<string name="health_needs_update">Health Connect needs installing or updating first.</string>
+	<string name="health_waiting_for_watch">Waiting for the watch to finish its setup…</string>
+	<string name="health_reading_settings">Reading the step goal…</string>
+	<string name="health_waiting_for_ready">Waiting for the watch to get the data ready (attempt %1$d, poll %2$d)…</string>
+	<string name="health_receiving">Receiving data (attempt %1$d, %2$d packets)…</string>
+	<string name="health_decoding">Decoding…</string>
+	<string name="health_read_summary">Read at %1$s: today %2$s steps, %3$d heart rate values, %4$d nights of sleep, %5$d blood oxygen readings.</string>
+	<string name="health_written_summary">Written to Health Connect: %1$d step records, %2$d daily totals, %3$d heart rate records, %4$d sleep sessions, %5$d blood oxygen readings.</string>
+	<string name="health_dump_saved">Raw log saved to %1$s</string>
+	<string name="health_unknown">unknown</string>
 </resources>
