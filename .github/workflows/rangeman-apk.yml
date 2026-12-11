@@ -1,0 +1,41 @@
+name: "Rangeman debug APK"
+
+on:
+  push:
+    branches: ['rangeman-gpr-h1000']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Build debug APK
+        run: ./gradlew :composeApp:assembleDebug
+      - name: Rename APK
+        run: cp composeApp/build/outputs/apk/debug/composeApp-debug.apk skuare-rangeman-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: skuare-rangeman-debug
+          path: skuare-rangeman-debug.apk
+      # A release makes the APK easy to download on the phone (signed in to GitHub)
+      - name: Publish as a pre-release in this private repo
+        run: |
+          gh release create "rangeman-${{ github.run_number }}" skuare-rangeman-debug.apk \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Skuare Rangeman debug ${{ github.run_number }}" \
+            --notes "Debug build of $GITHUB_SHA. Untested on a watch. See rangeman/CHANGELOG-rangeman.md."
+        env:
+          GH_TOKEN: ${{ github.token }}
